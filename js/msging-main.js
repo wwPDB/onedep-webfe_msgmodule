@@ -74,7 +74,8 @@ JavaScript supporting wwPDB Messaging Module web interface
 2024-11-12, CS:  Simplify remove unlock confirmation steps
 2025-01-15, CS:  Add warning for unlocked a REL/OBS/WDRN/POLC entry
 2025-05-23, CS:  Add more tag handling on i_clear_tags and c_clear_action
-2026-10-01, DAOTHER-10577: Prefill Reply with the letter sign-off (name and wwPDB Biocuration Staff)
+2026-10-01, DH: DAOTHER-10577: Prefill Reply with the letter sign-off (name and wwPDB Biocuration Staff)
+2026-12-07, DH: DAOTHER-8341: EM map-only Withdrawn attaches the annotated metadata mmCIF
 *************************************************************************************************************/
 //"MsgingMod" namespacing for any globals
 var MsgingMod = {
@@ -2310,10 +2311,18 @@ function composeMsg(msgSubject, parentMsgId, parentMsg, parentMsgSnder, parentMs
 
             for (var x = 0; x < MsgingMod.arrAvailFiles.length; x++) {
                 //$('#checkbox_'+MsgingMod.arrAvailFiles[x]).show();
-                if (!(MsgingMod.bEmEntry && MsgingMod.bEmMapOnly && (MsgingMod.arrAvailFiles[x] === "model" || MsgingMod.arrAvailFiles[x] === "model_pdb"))) {
-                    $('#checkbox_' + MsgingMod.arrAvailFiles[x]).removeClass("hidden");
+                var sAvailFile = MsgingMod.arrAvailFiles[x];
+                // DAOTHER-8341: keep coordinate files hidden for EM map-only, except the
+                // annotated metadata mmCIF on the withdrawn letter. Re-hide on other letters
+                // so a previous Withdrawn compose cannot leave it checked.
+                var bHideMapOnlyCoord = MsgingMod.bEmEntry && MsgingMod.bEmMapOnly && (sAvailFile === "model" || sAvailFile === "model_pdb");
+                var bAttachMapOnlyMetadata = tmpltStyle === "withdrawn" && sAvailFile === "model";
+                if (bHideMapOnlyCoord && !bAttachMapOnlyMetadata) {
+                    $('#checkbox_' + sAvailFile).addClass("hidden");
+                    $('#checkbox_' + sAvailFile).find('input[type=checkbox]').prop('checked', false);
+                } else {
+                    $('#checkbox_' + sAvailFile).removeClass("hidden");
                 }
-
             }
             $("#msg_compose").modal("show");
         });
